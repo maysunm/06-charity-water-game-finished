@@ -43,8 +43,8 @@ Secondary Colors:
   --pipe-empty: rgba(255, 255, 255, 0.07);
 
   --radius: 18px;
-  --font-display: "Montserrat", "Proxima Nova", "Avenir Next", "Segoe UI", sans-serif;
-  --font-body: "Montserrat", "Proxima Nova", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Avenir Next", "Avenir", "Helvetica Neue", "Segoe UI", sans-serif;
+  --font-body: "Georgia", "Times New Roman", serif;
 }
 
 * { box-sizing: border-box; }
@@ -80,6 +80,29 @@ body::before {
   pointer-events: none;
   z-index: 0;
 }
+
+.brand-logo {
+  height: 22px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.brand-links { display: inline-block; vertical-align: middle; }
+
+.brand-top {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.brand-logo-top { height: 36px; display: block; }
+
+/* Ensure the majority of UI uses the configured body font (Georgia)
+   Use Avenir for prominent display elements via --font-display. */
+body, .app, .hud, .board, .tray, .fact-bar, .controls, .card, .overlay, .mission-list, footer, .btn, .spare {
+  font-family: var(--font-body);
+}
+.level-title, .level-eyebrow, .hud-value, .btn, .card h2 { font-family: var(--font-display); }
 
 #confetti {
   position: fixed;

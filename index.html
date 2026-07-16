@@ -41,8 +41,8 @@
   --pipe-empty: rgba(255, 255, 255, 0.07);
 
   --radius: 18px;
-  --font-display: "Montserrat", "Proxima Nova", "Avenir Next", "Segoe UI", sans-serif;
-  --font-body: "Montserrat", "Proxima Nova", "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: "Avenir Next", "Avenir", "Helvetica Neue", "Segoe UI";
+  --font-body: "Georgia", "Times New Roman";
 }
 
 * { box-sizing: border-box; }
@@ -120,6 +120,39 @@ body::before {
 
 .hud-block { display: flex; flex-direction: column; gap: 2px; }
 .hud-block.right { align-items: flex-end; text-align: right; }
+
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.mode-btn {
+  border: 1px solid var(--panel-line);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: var(--cw-yellow);
+  color: var(--cw-black);
+  border-color: transparent;
+}
 
 .hud-label {
   font-size: 10px;
@@ -291,6 +324,27 @@ body::before {
 }
 .leak-banner.on { opacity: 1; transform: translate(-50%, 0); }
 
+.milestone-banner {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: var(--cw-teal);
+  color: #052a2a;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 5;
+  box-shadow: 0 8px 24px rgba(13, 97, 93, 0.25);
+}
+.milestone-banner.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
 /* ---------------------------------------------------------
    Spare parts tray
    --------------------------------------------------------- */
@@ -327,6 +381,42 @@ body::before {
 .spare:focus-visible { outline: 2px solid var(--cw-yellow); outline-offset: 2px; }
 .spare svg { width: 100%; height: 100%; }
 .spare .pipe-shell { stroke-width: 26; opacity: 0.9; stroke: var(--cw-teal); }
+
+/* ---------------------------------------------------------
+   Mission list
+   --------------------------------------------------------- */
+.mission-list {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+}
+
+.mission-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.mission-item::before {
+  content: "•";
+  color: var(--cw-yellow);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.mission-item.done {
+  color: var(--cw-teal);
+}
+
+.mission-item.done::before {
+  content: "✓";
+  color: var(--cw-green);
+}
 
 /* ---------------------------------------------------------
    Fact bar + controls
@@ -389,7 +479,20 @@ body::before {
   margin-top: auto;
   padding-top: 6px;
 }
-.brand b { color: var(--ink); font-weight: 800; }
+.brand a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 700;
+}
+.brand a:hover { text-decoration: underline; }
+.brand-divider { margin: 0 6px; color: var(--cw-yellow); }
+
+.brand-logo {
+  height: 22px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.brand-links { display: inline-block; vertical-align: middle; }
 
 /* ---------------------------------------------------------
    Overlays / modals
@@ -514,6 +617,11 @@ body::before {
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <main class="app">
+    <div class="brand-top">
+      <a href="https://www.charitywater.org/" target="_blank" rel="noreferrer" aria-label="charity: water">
+        <img src="img/cw_logo_horizontal.png" alt="charity: water" class="brand-logo-top" />
+      </a>
+    </div>
 
     <!-- Heads-up display -->
     <header class="hud">
@@ -522,7 +630,14 @@ body::before {
         <span class="hud-value" id="timer">1:30</span>
       </div>
 
-      <div class="droplet-badge drop-slot" aria-hidden="true"></div>
+      <div class="hud-center">
+        <div class="droplet-badge drop-slot" aria-hidden="true"></div>
+        <div class="mode-switch" role="group" aria-label="Choose difficulty">
+          <button class="mode-btn" data-mode="easy" type="button">Easy</button>
+          <button class="mode-btn active" data-mode="normal" type="button">Normal</button>
+          <button class="mode-btn" data-mode="hard" type="button">Hard</button>
+        </div>
+      </div>
 
       <div class="hud-block right">
         <span class="hud-label">Score</span>
@@ -540,7 +655,10 @@ body::before {
     <div class="board-wrap">
       <div id="board" class="board" role="grid" aria-label="Pipe grid"></div>
       <div id="leakBanner" class="leak-banner" role="status">Leak detected</div>
+      <div id="milestoneBanner" class="milestone-banner" role="status" aria-live="polite"></div>
     </div>
+
+    <section class="mission-list" id="missionList" aria-live="polite"></section>
 
     <!-- Spare parts -->
     <section class="tray" id="tray" aria-label="Spare pipe parts"></section>
@@ -557,7 +675,13 @@ body::before {
       <button class="btn" id="btnHow" type="button">How to play</button>
     </div>
 
-    <footer class="brand">charity: <b>water</b></footer>
+    <footer class="brand">
+      <span class="brand-links">
+        <a href="https://www.charitywater.org/" target="_blank" rel="noreferrer">charity:water</a>
+        <span class="brand-divider">•</span>
+        <a href="https://www.charitywater.org/donate" target="_blank" rel="noreferrer">Donate</a>
+      </span>
+    </footer>
   </main>
 
   <!-- Start / instructions -->
@@ -655,16 +779,28 @@ body::before {
     { rows: 7, cols: 7, time: 135, branches: 6, leaks: 4, spares: 3 }
   ];
 
+  var DIFFICULTY_SETTINGS = {
+    easy: { label: "Easy", timeMultiplier: 1.2, leakOffset: -1, spareBonus: 1, winTargetMultiplier: 0.9 },
+    normal: { label: "Normal", timeMultiplier: 1, leakOffset: 0, spareBonus: 0, winTargetMultiplier: 1 },
+    hard: { label: "Hard", timeMultiplier: 0.8, leakOffset: 1, spareBonus: -1, winTargetMultiplier: 1.25 }
+  };
+
   function levelCfg(n) {
-    if (n <= LEVELS.length) return LEVELS[n - 1];
-    var extra = n - LEVELS.length;
-    return {
+    var base = n <= LEVELS.length ? LEVELS[n - 1] : {
       rows: 7, cols: 7,
-      time: Math.max(70, 135 - extra * 8),
+      time: Math.max(70, 135 - (n - LEVELS.length) * 8),
       branches: 6,
-      leaks: Math.min(6, 4 + extra),
+      leaks: Math.min(6, 4 + (n - LEVELS.length)),
       spares: 3
     };
+
+    var diff = DIFFICULTY_SETTINGS[state.difficulty];
+    var cfg = Object.assign({}, base);
+    cfg.time = Math.max(45, Math.round(cfg.time * diff.timeMultiplier));
+    cfg.leaks = Math.max(0, cfg.leaks + diff.leakOffset);
+    cfg.spares = Math.max(1, cfg.spares + diff.spareBonus);
+    cfg.winTarget = Math.max(220, Math.round((300 + n * 140) * diff.winTargetMultiplier));
+    return cfg;
   }
 
   var LEAK_DRAIN = 15;   // points lost every second water touches a leak
@@ -769,6 +905,8 @@ body::before {
     level: 1,
     score: 0,
     levelStartScore: 0,
+    difficulty: "normal",
+    levelConfig: null,
     grid: [],
     rows: 0,
     cols: 0,
@@ -792,6 +930,8 @@ body::before {
   var elLevelTitle = $("levelTitle");
   var elLeakBanner = $("leakBanner");
   var trayEl = $("tray");
+  var elMilestone = $("milestoneBanner");
+  var missionList = $("missionList");
 
   /* ------------------------------------------------------
      7. Board generation
@@ -1061,10 +1201,40 @@ body::before {
     elScore.classList.toggle("drain", result.leaking && state.running);
   }
 
+  function renderMissionList(result) {
+    missionList.innerHTML = "";
+    var tasks = [];
+    if (!result || !result.reachedSink) tasks.push("Connect the pump to the village");
+
+    var leakCount = 0;
+    for (var r = 0; r < state.rows; r++) {
+      for (var c = 0; c < state.cols; c++) {
+        if (state.grid[r][c].leak) leakCount++;
+      }
+    }
+    if (leakCount > 0) tasks.push("Seal " + leakCount + " leak" + (leakCount === 1 ? "" : "s"));
+
+    if (!tasks.length) {
+      var done = document.createElement("div");
+      done.className = "mission-item done";
+      done.textContent = "Mission complete — all routes are flowing!";
+      missionList.appendChild(done);
+      return;
+    }
+
+    tasks.forEach(function (text) {
+      var item = document.createElement("div");
+      item.className = "mission-item";
+      item.textContent = text;
+      missionList.appendChild(item);
+    });
+  }
+
   function evaluate() {
     var result = floodFill();
     paintWater(result);
     state.leaking = result.leaking;
+    renderMissionList(result);
     if (result.reachedSink && !state.solved) win();
     return result;
   }
@@ -1191,6 +1361,17 @@ body::before {
     elScore.classList.remove("bump");
     void elScore.offsetWidth;
     elScore.classList.add("bump");
+
+    // Check milestone triggers
+    if (state.milestones && state.milestones.length) {
+      for (var i = 0; i < state.milestones.length; i++) {
+        var m = state.milestones[i];
+        if (!m.reached && state.score >= m.score) {
+          m.reached = true;
+          showMilestone(m.msg);
+        }
+      }
+    }
   }
 
   function stopTimer() {
@@ -1215,14 +1396,16 @@ body::before {
     var clean = state.leakTicks === 0 ? 250 : 0;
     var movePenalty = Math.min(state.moves * MOVE_COST, MOVE_CAP);
     var levelScore = Math.max(50, base + timeBonus + clean - movePenalty);
+    var diff = DIFFICULTY_SETTINGS[state.difficulty];
+    var goalLabel = diff.label + " goal: " + state.levelConfig.winTarget.toLocaleString() + " points";
 
     addScore(levelScore);
 
     $("winLevelScore").textContent = levelScore.toLocaleString();
     $("winTotalScore").textContent = state.score.toLocaleString();
     $("winMeta").textContent = state.leakTicks === 0
-      ? "Not a drop wasted. " + state.moves + " moves, " + clock(state.timeLeft) + " to spare."
-      : "You lost " + (state.leakTicks * LEAK_DRAIN).toLocaleString() + " points to leaks. Seal them next time.";
+      ? "Not a drop wasted. " + state.moves + " moves, " + clock(state.timeLeft) + " to spare. " + goalLabel + "."
+      : "You lost " + (state.leakTicks * LEAK_DRAIN).toLocaleString() + " points to leaks. Seal them next time. " + goalLabel + ".";
 
     showStars(stars);
     openOverlay("winOverlay");
@@ -1264,10 +1447,46 @@ body::before {
     "The Last Mile"
   ];
 
+  function updateDifficultyUI() {
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-mode") === state.difficulty);
+    });
+  }
+
+  function setDifficulty(mode) {
+    if (!DIFFICULTY_SETTINGS[mode]) return;
+    state.difficulty = mode;
+    updateDifficultyUI();
+    if (state.running) {
+      state.score = state.levelStartScore;
+      startLevel(state.level);
+    }
+  }
+
+  function showMilestone(msg) {
+    if (!elMilestone) return;
+    elMilestone.textContent = msg;
+    elMilestone.classList.add('on');
+    try { chime(); } catch (e) {}
+    setTimeout(function () { elMilestone.classList.remove('on'); }, 3200);
+  }
+
   function startLevel(n) {
     state.level = n;
     state.levelStartScore = state.score;
     var cfg = levelCfg(n);
+    state.levelConfig = cfg;
+
+    // Prepare milestone messages for this level (25%, 50%, 75% of win target)
+    state.milestones = [];
+    if (cfg.winTarget) {
+      var t25 = Math.max(50, Math.floor(cfg.winTarget * 0.25));
+      var t50 = Math.max(100, Math.floor(cfg.winTarget * 0.5));
+      var t75 = Math.max(150, Math.floor(cfg.winTarget * 0.75));
+      state.milestones.push({ score: t25, msg: "Great start!" , reached: false });
+      state.milestones.push({ score: t50, msg: "Halfway there!", reached: false });
+      state.milestones.push({ score: t75, msg: "Almost there!", reached: false });
+    }
 
     buildLevel(cfg);
     state.timeLeft = cfg.time;
@@ -1291,6 +1510,7 @@ body::before {
 
     renderBoard();
     renderTray();
+    renderMissionList({ reachedSink: false, leaking: false });
     evaluate();
 
     stopTimer();
@@ -1307,6 +1527,12 @@ body::before {
      ------------------------------------------------------ */
   function openOverlay(id) { $(id).classList.add("on"); }
   function closeOverlay(id) { $(id).classList.remove("on"); }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function (btn) {
+    btn.addEventListener("click", function () {
+      setDifficulty(btn.getAttribute("data-mode"));
+    });
+  });
 
   $("btnPlay").addEventListener("click", function () {
     closeOverlay("startOverlay");
@@ -1444,6 +1670,8 @@ body::before {
      18. Boot
      ------------------------------------------------------ */
   document.querySelectorAll(".drop-slot").forEach(function (el) { el.innerHTML = dropSVG(); });
+  updateDifficultyUI();
+  renderMissionList({ reachedSink: false, leaking: false });
   openOverlay("startOverlay");
 })();
 
